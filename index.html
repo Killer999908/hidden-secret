@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>A Hidden Secret — A Whisper in the Night</title>
+  <meta name="description" content="A romantic puzzle page that reveals a hidden confession when solved." />
+  <style>
+    /* Base */
+    :root{
+      --bg-dark:#0f1724;
+      --accent:#e94560;
+      --accent-2:#ff6b6b;
+      --glass: rgba(255,255,255,0.08);
+      --muted: rgba(255,255,255,0.7);
+      --gold: #ffd700;
+      --radius:16px;
+      --maxw:720px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color: #fff;
+      background-color:var(--bg-dark);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.4;
+    }
+
+    /* Background image with overlay */
+    .bg {
+      position:fixed;
+      inset:0;
+      background-image: url('https://images.unsplash.com/photo-1503264116251-35a269479413?q=80&w=2000&auto=format&fit=crop&ixlib=rb-4.0.3&s=3b5f2a3aa9aea8f7b6b6d2b1db4f8ba3');
+      background-size:cover;
+      background-position:center;
+      filter:blur(3px) saturate(1.1) brightness(.55);
+      z-index:-2;
+    }
+    .bg::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(180deg, rgba(10,12,25,0.45), rgba(9,10,20,0.75));
+      mix-blend-mode:normal;
+    }
+
+    .container{
+      width:100%;
+      max-width:var(--maxw);
+      margin:0 auto;
+      padding:28px;
+      border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      backdrop-filter: blur(6px) saturate(1.05);
+      border:1px solid rgba(255,255,255,0.05);
+    }
+
+    header{
+      text-align:center;
+      margin-bottom:18px;
+    }
+    h1{
+      font-size:clamp(1.5rem, 3.6vw, 2.4rem);
+      margin:0 0 8px 0;
+      color:var(--accent);
+      letter-spacing:0.6px;
+      text-shadow:0 4px 18px rgba(233,69,96,0.12);
+    }
+    p.lead{
+      margin:0;
+      color:var(--muted);
+      font-size:1rem;
+    }
+
+    /* Puzzle card */
+    .card{
+      margin-top:18px;
+      padding:18px;
+      border-radius:12px;
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.04);
+    }
+    .row{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:12px;
+      align-items:center;
+      justify-content:center;
+    }
+    label{
+      font-size:.92rem;
+      color:var(--muted);
+      display:block;
+      margin-bottom:6px;
+    }
+    .inputs{
+      display:flex;
+      gap:12px;
+      width:100%;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    input[type="text"], input[type="search"]{
+      padding:12px 14px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.06);
+      background:rgba(0,0,0,0.25);
+      color:inherit;
+      min-width:180px;
+      outline:none;
+      font-size:1rem;
+    }
+    input[type="text"]::placeholder{color:rgba(255,255,255,0.5)}
+
+    /* Buttons */
+    .controls{
+      display:flex;
+      gap:10px;
+      margin-top:12px;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    button{
+      padding:10px 16px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      font-size:.95rem;
+      transition:transform .12s ease, box-shadow .12s ease;
+    }
+    button:active{transform:translateY(1px)}
+    .primary{
+      background:linear-gradient(90deg,var(--accent), var(--accent-2));
+      color:white;
+      box-shadow: 0 6px 18px rgba(233,69,96,0.14);
+    }
+    .ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.08);
+      color:var(--muted);
+    }
+    .hint{
+      background:transparent;
+      color:var(--muted);
+      border:1px dashed rgba(255,255,255,0.04);
+      padding:8px 12px;
+      font-size:.9rem;
+    }
+
+    /* Confession */
+    .confession{
+      display:none;
+      margin-top:20px;
+      text-align:center;
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,215,0,0.06);
+    }
+    .confession h2{margin:0 0 8px 0; color:var(--gold)}
+    .confession p{margin:6px 0; color:var(--muted); font-size:1rem}
+
+    /* Small screens */
+    @media (max-width:480px){
+      .inputs{flex-direction:column}
+      .row{gap:8px}
+    }
+
+    /* subtle reveal animation */
+    .reveal{
+      animation:reveal 700ms cubic-bezier(.2,.9,.2,1) both;
+    }
+    @keyframes reveal{
+      from{opacity:0; transform:translateY(8px) scale(.98)}
+      to{opacity:1; transform:none}
+    }
+
+    /* accessible focus ring */
+    input:focus, button:focus{outline:3px solid rgba(233,69,96,0.14); outline-offset:2px; border-color:rgba(233,69,96,0.28)}
+    .sr-only{position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <main class="container" role="main" aria-labelledby="pageTitle">
+    <header>
+      <h1 id="pageTitle">A Whisper in the Night</h1>
+      <p class="lead" id="introText">Dear <strong id="displayRecipient">Niharika</strong>, I've hidden a secret just for you. Follow the clues of the heart to uncover it. Are you ready?</p>
+    </header>
+
+    <section class="card" aria-labelledby="puzzleHeading">
+      <h3 id="puzzleHeading" style="margin:0">The Puzzle of Us</h3>
+      <p style="margin:8px 0 0 0; color:rgba(255,255,255,0.8)">
+        Riddle: <em>"What is invisible, yet felt by all, grows with care, and can move mountains when shared?"</em>
+      </p>
+
+      <div style="margin-top:12px; display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:flex-start">
+        <div style="min-width:220px">
+          <label for="recipient">Recipient name</label>
+          <input id="recipient" type="text" aria-label="Recipient name" value="Niharika" />
+        </div>
+
+        <div style="min-width:220px">
+          <label for="sender">Your name (signature)</label>
+          <input id="sender" type="text" aria-label="Sender name" placeholder="Your Name" />
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <div style="width:100%; max-width:520px;">
+          <label for="puzzleAnswer">Enter your answer below</label>
+          <div class="inputs" role="group" aria-label="Puzzle input and submit">
+            <input id="puzzleAnswer" type="search" placeholder="Type your answer here..." autocomplete="off" />
+            <button id="submitBtn" class="primary" aria-controls="confession">Unlock the Secret</button>
+            <button id="hintBtn" class="hint" aria-expanded="false" aria-controls="hintText">Hint</button>
+          </div>
+          <div id="hintText" role="status" aria-live="polite" style="margin-top:10px; display:none; color:rgba(255,255,255,0.8); font-size:.95rem; border-left:3px solid rgba(255,255,255,0.03); padding-left:10px;">
+            Think about the strongest, kindest force—it doesn't have a shape but it changes everything.
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top:10px;">
+        <button id="resetBtn" class="ghost" title="Reset saved progress">Reset</button>
+        <button id="shareBtn" class="ghost" title="Copy shareable link to clipboard">Share</button>
+      </div>
+
+      <div id="confession" class="confession" role="region" aria-labelledby="revealHeading">
+        <h2 id="revealHeading">The Revelation</h2>
+        <p id="revealText">Correct! The answer is <strong>love</strong> — and that's what I feel for you. From the moment I met you, you've brightened my world with your smile, kindness, and spirit. I confess, I've had a crush on you for so long. Will you give us a chance?</p>
+        <p id="signature" style="margin-top:10px; font-weight:700; color:var(--muted)">With all my heart, <span id="sigName">[Your Name]</span></p>
+      </div>
+    </section>
+  </main>
+
+  <noscript>
+    <style>
+      .confession{display:block}
+    </style>
+    <div style="position:fixed;left:16px;bottom:16px;background:#111;padding:10px;border-radius:8px;color:#fff;font-size:.95rem;">
+      JavaScript is disabled — the page will show the confession immediately. Enable JS for the puzzle experience.
+    </div>
+  </noscript>
+
+  <script>
+    (function(){
+      const acceptedAnswers = ["love","affection","love.","loving","care","compassion","kindness","emotion","affectionate"];
+      const answerInput = document.getElementById('puzzleAnswer');
+      const submitBtn = document.getElementById('submitBtn');
+      const confession = document.getElementById('confession');
+      const revealText = document.getElementById('revealText');
+      const sigName = document.getElementById('sigName');
+      const recipientInput = document.getElementById('recipient');
+      const senderInput = document.getElementById('sender');
+      const displayRecipient = document.getElementById('displayRecipient');
+      const hintBtn = document.getElementById('hintBtn');
+      const hintText = document.getElementById('hintText');
+      const resetBtn = document.getElementById('resetBtn');
+      const shareBtn = document.getElementById('shareBtn');
+
+      // initialize from localStorage
+      const STORAGE_KEY = 'puzzle_solved_v1';
+      function loadState(){
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if(s.recipient) recipientInput.value = s.recipient;
+          if(s.sender) senderInput.value = s.sender;
+          if(s.solved){
+            showConfession(s.sender || '[Your Name]');
+          }
+        } catch(e){}
+        displayRecipient.textContent = recipientInput.value || 'Niharika';
+      }
+      loadState();
+
+      // keep display name in sync
+      recipientInput.addEventListener('input', ()=> {
+        displayRecipient.textContent = recipientInput.value || 'Niharika';
+      });
+
+      // Hint toggle
+      hintBtn.addEventListener('click', ()=>{
+        const expanded = hintBtn.getAttribute('aria-expanded') === 'true';
+        hintBtn.setAttribute('aria-expanded', String(!expanded));
+        hintText.style.display = expanded ? 'none' : 'block';
+      });
+
+      // helper: normalize
+      function norm(text){
+        return (text || '').toLowerCase().trim().replace(/[^\w\s]/g,'');
+      }
+
+      // reveal logic
+      function showConfession(sender){
+        // personalize message
+        const rec = recipientInput.value.trim() || 'Niharika';
+        const sname = sender || senderInput.value.trim() || '[Your Name]';
+        document.getElementById('revealText').innerHTML = Correct! The answer is <strong>love</strong> — and that's what I feel for you. From the moment I met you, you've brightened my world with your smile, your kindness, and your spirit. I confess, I've had a crush on you for so long. Will you give us a chance?;
+        document.getElementById('sigName').textContent = sname;
+        document.getElementById('pageTitle').textContent = A Whisper for ${rec};
+        confession.style.display = 'block';
+        confession.classList.add('reveal');
+
+        // save
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            solved: true,
+            recipient: rec,
+            sender: sname,
+            ts: Date.now()
+          }));
+        } catch(e){}
+        // confetti (simple)
+        burstConfetti();
+        // move focus to confession for accessibility
+        confession.setAttribute('tabindex','-1');
+        confession.focus();
+      }
+
+      // check answer
+      function checkAnswer(){
+        const value = norm(answerInput.value);
+        if(!value){
+          alert("Please type an answer.");
+          return;
+        }
+        // exact or included words
+        if(acceptedAnswers.includes(value) || acceptedAnswers.some(a => value.includes(a))) {
+          showConfession();
+        } else {
+          // gentle feedback and small shake
+          alert("Not quite right. Think deeper about what connects us.");
+          // small visual hint: focus input
+          answerInput.focus();
+        }
+      }
+
+      submitBtn.addEventListener('click', checkAnswer);
+      // Enter key submits when focused in input
+      answerInput.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter') {
+          e.preventDefault();
+          checkAnswer();
+        }
+      });
+
+      // Reset — clears saved progress
+      resetBtn.addEventListener('click', ()=>{
+        if(confirm('Clear saved progress and hide the confession?')) {
+          localStorage.removeItem(STORAGE_KEY);
+          confession.style.display = 'none';
+          recipientInput.value = 'Niharika';
+          senderInput.value = '';
+          displayRecipient.textContent = 'Niharika';
+          answerInput.value = '';
+        }
+      });
+
+      // Share — create a simple shareable deep-link (copy to clipboard)
+      shareBtn.addEventListener('click', async ()=>{
+        const rec = encodeURIComponent((recipientInput.value||'Niharika'));
+        const sender = encodeURIComponent((senderInput.value||''));
+        const href = ${location.origin}${location.pathname}?to=${rec}&from=${sender};
+        try {
+          await navigator.clipboard.writeText(href);
+          alert('Share link copied to clipboard!');
+        } catch(e){
+          prompt('Copy this link:', href);
+        }
+      });
+
+      // If URL contains to= or from= pre-fill fields
+      (function prefillFromUrl(){
+        try {
+          const params = new URLSearchParams(location.search);
+          if(params.has('to')) recipientInput.value = params.get('to');
+          if(params.has('from')) senderInput.value = params.get('from');
+          displayRecipient.textContent = recipientInput.value || 'Niharika';
+        } catch(e){}
+      })();
+
+      // If previously solved on page load, ensure confession visible
+      (function autoRevealIfSolved(){
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          if(s && s.solved){
+            showConfession(s.sender || senderInput.value || '[Your Name]');
+          }
+        } catch(e){}
+      })();
+
+      // small confetti implementation (decorative)
+      function burstConfetti(){
+        const n = 18;
+        for(let i=0;i<n;i++){
+          const el = document.createElement('div');
+          el.textContent = '✨';
+          el.style.position='fixed';
+          el.style.left = (50 + (Math.random()*40-20)) + '%';
+          el.style.top = (40 + Math.random()*30) + '%';
+          el.style.opacity = '0';
+          el.style.transform = translateY(-20px) scale(${0.8+Math.random()*0.6}) rotate(${Math.random()*90}deg);
+          el.style.pointerEvents = 'none';
+          el.style.fontSize = ${10 + Math.random()*20}px;
+          el.style.zIndex = 9999;
+          document.body.appendChild(el);
+          // animate
+          requestAnimationFrame(()=>{
+            el.style.transition = 'transform 900ms cubic-bezier(.12,.9,.2,1), opacity 900ms';
+            el.style.opacity = '1';
+            el.style.transform = translateY(${ -80 - Math.random()*180 }px) translateX(${ (Math.random()*200-100) }px) rotate(${Math.random()*720}deg);
+          });
+          setTimeout(()=> {
+            el.style.opacity = '0';
+            setTimeout(()=> el.remove(), 1100);
+          }, 900 + Math.random()*300);
+        }
+      }
+
+      // small accessibility: focus first input
+      recipientInput.focus();
+
+    })();
+  </script>
+</body>
+</html>
